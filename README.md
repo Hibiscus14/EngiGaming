@@ -2,10 +2,13 @@
 
 Make your **Engineer gameplay 100000× more fun** with this **AWESOME MOD**!
 Now you can watch **Subway Surfers, Family Guy**, or **ANYTHING YOU WANT**!
-Just **launch the game**, press **F7** and enjoy your **AFK gameplay**!
+Just **launch the game, start a run**, and enjoy your **AFK gameplay**!
+
+By default it only plays for **Engineer**. Set `AllCharacters = true` in the config to get it on every survivor.
 
 #### Video Controls
 
+- **Show / hide the video**: Press **F7**
 - **Swap video location**: Press **F8**
 - **Add your own video**:
   1. Open the mod folder.

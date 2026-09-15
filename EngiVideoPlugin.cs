@@ -14,7 +14,7 @@ public class EngiVideoPlugin : BaseUnityPlugin
 {
     public const string PluginGuid = "com.hibiscus.engineergaming";
     public const string PluginName = "EngineerGaming";
-    public const string PluginVersion = "1.1.0";
+    public const string PluginVersion = "1.1.1";
 
     private static readonly string[] NonGameplayScenes =
     {
@@ -38,6 +38,8 @@ public class EngiVideoPlugin : BaseUnityPlugin
     private ConfigEntry<KeyboardShortcut> _swapSideKey;
     private ConfigEntry<bool> _startEnabled;
     private ConfigEntry<bool> _showInMenus;
+    private ConfigEntry<bool> _allCharacters;
+    private bool _localIsEngi;
     private ConfigEntry<float> _heightPercent;
     private ConfigEntry<float> _margin;
     private ConfigEntry<float> _volume;
@@ -52,6 +54,14 @@ public class EngiVideoPlugin : BaseUnityPlugin
         CreateVideoHud();
 
         SceneManager.sceneLoaded += OnSceneLoaded;
+        CharacterBody.onBodyStartGlobal += OnBodyStart;
+        ApplyVisibility();
+    }
+
+    private void OnBodyStart(CharacterBody body)
+    {
+        if (!body.isPlayerControlled || !body.hasEffectiveAuthority) return;
+        _localIsEngi = body.bodyIndex == BodyCatalog.FindBodyIndex("EngiBody");
         ApplyVisibility();
     }
 
@@ -66,6 +76,8 @@ public class EngiVideoPlugin : BaseUnityPlugin
             "Show the overlay automatically when a stage starts, without pressing the toggle key.");
         _showInMenus = Config.Bind("Display", "ShowInMenus", false,
             "Also show the overlay in the main menu and other non-gameplay scenes.");
+        _allCharacters = Config.Bind("Display", "AllCharacters", false,
+            "Show the overlay during a run for every survivor, not only for Engineer.");
         _heightPercent = Config.Bind("Display", "HeightPercent", 55f,
             new ConfigDescription("Overlay height as a percentage of the screen height. Width follows the video's own aspect ratio.",
                 new AcceptableValueRange<float>(10f, 100f)));
@@ -227,6 +239,7 @@ public class EngiVideoPlugin : BaseUnityPlugin
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (!_hudReady) CreateVideoHud();
+        _localIsEngi = false; // ponytail: re-detected when the player's body spawns
         ApplyVisibility(scene);
     }
 
@@ -239,7 +252,9 @@ public class EngiVideoPlugin : BaseUnityPlugin
     {
         if (!_hudReady || _canvasGO == null) return;
 
-        bool sceneAllows = _showInMenus.Value || IsGameplayScene(scene);
+        bool sceneAllows = IsGameplayScene(scene)
+            ? _allCharacters.Value || _localIsEngi
+            : _showInMenus.Value;
         bool shouldShow = _userWantsVideo && sceneAllows;
 
         if (_canvasGO.activeSelf != shouldShow) _canvasGO.SetActive(shouldShow);
@@ -309,6 +324,7 @@ public class EngiVideoPlugin : BaseUnityPlugin
     void OnDestroy()
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        CharacterBody.onBodyStartGlobal -= OnBodyStart;
 
         if (_videoPlayer != null)
         {
